@@ -15,4 +15,6 @@ if [[ -d "$frameworks/Testing.framework" ]]; then
         flags+=(-Xswiftc -Xfrontend -Xswiftc -load-plugin-library -Xswiftc -Xfrontend -Xswiftc "$testing_macros")
     fi
 fi
-swift test --disable-sandbox --manifest-cache none --disable-xctest "${flags[@]}" "$@"
+# bash 3.2 (the macOS default) treats expanding an empty array under `set -u` as an
+# unbound-variable error, so only expand `flags` when it has elements.
+swift test --disable-sandbox --manifest-cache none --disable-xctest ${flags[@]+"${flags[@]}"} "$@"
