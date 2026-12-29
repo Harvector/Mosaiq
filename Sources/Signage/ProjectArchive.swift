@@ -4,12 +4,21 @@ import UniformTypeIdentifiers
 enum ProjectArchive {
     static let manifest = "Project.json"
     static let mediaDirectory = "Media"
+    static let projectExtension = "mosaiq"
+    static let projectTypeIdentifier = "net.harvector.mosaiq.project"
+    static let projectType = UTType(exportedAs: projectTypeIdentifier, conformingTo: .zip)
     static let legacyType = UTType(exportedAs: "jp.signage.project", conformingTo: .package)
 
-    static func isZIP(_ url: URL) -> Bool { url.isFileURL && url.pathExtension.lowercased() == "zip" }
+    static func isArchive(_ url: URL) -> Bool {
+        hasExtension(url, "zip") || hasExtension(url, projectExtension)
+    }
 
     static func canOpen(_ url: URL) -> Bool {
-        isZIP(url) || (url.isFileURL && url.pathExtension.lowercased() == "signageproj")
+        isArchive(url) || hasExtension(url, "signageproj")
+    }
+
+    private static func hasExtension(_ url: URL, _ pathExtension: String) -> Bool {
+        url.isFileURL && url.pathExtension.lowercased() == pathExtension
     }
 
     static func write(contents: URL, to destination: URL) async throws {
@@ -22,7 +31,7 @@ enum ProjectArchive {
             let status = await running.exit.value
             try Task.checkCancellation()
             guard status == 0 else {
-                throw SignageError("ZIP を作成できませんでした。保存先の空き容量と書き込み権限を確認してください。")
+                throw SignageError("プロジェクトファイルを作成できませんでした。保存先の空き容量と書き込み権限を確認してください。")
             }
         } onCancel: {
             running.terminate()
@@ -35,7 +44,7 @@ enum ProjectArchive {
             while let part = try input.read(upToCount: Storage.transferChunk), !part.isEmpty {
                 try Task.checkCancellation()
                 guard data.count + part.count <= Document.maxEncodedBytes else {
-                    throw SignageError("ZIP 内のプロジェクト情報がサイズ上限を超えています。")
+                    throw SignageError("プロジェクトファイル内のプロジェクト情報がサイズ上限を超えています。")
                 }
                 data.append(part)
             }
@@ -80,7 +89,7 @@ enum ProjectArchive {
             let status = await running.exit.value
             try Task.checkCancellation()
             guard status == 0 else {
-                throw SignageError("ZIP 内のファイルを読み込めませんでした。\(entry)")
+                throw SignageError("プロジェクトファイル内のファイルを読み込めませんでした。\(entry)")
             }
             return result
         } onCancel: {

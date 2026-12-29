@@ -164,14 +164,14 @@ actor Storage {
     func importProject(_ url: URL) async throws -> Document {
         try prepare()
         guard ProjectArchive.canOpen(url) else {
-            throw SignageError("Mosaïq の ZIP または .signageproj ファイルを選んでください。")
+            throw SignageError("Mosaïq プロジェクト（.mosaiq）、ZIP、または従来の .signageproj ファイルを選んでください。")
         }
-        let isZIP = ProjectArchive.isZIP(url)
-        if isZIP {
+        let isArchive = ProjectArchive.isArchive(url)
+        if isArchive {
             let info = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
-            guard info.isRegularFile == true, info.isSymbolicLink != true else { throw SignageError("ZIP ファイルが無効です。") }
+            guard info.isRegularFile == true, info.isSymbolicLink != true else { throw SignageError("プロジェクトファイルが無効です。") }
         }
-        var document = if isZIP {
+        var document = if isArchive {
             try Self.decode(await ProjectArchive.readManifest(from: url))
         } else {
             try Self.decode(url.appendingPathComponent(ProjectArchive.manifest))
@@ -179,7 +179,7 @@ actor Storage {
         try validateAssetSizes(in: document)
 
         let externalMedia = url.appendingPathComponent(ProjectArchive.mediaDirectory, isDirectory: true)
-        if !isZIP && !document.assets.isEmpty {
+        if !isArchive && !document.assets.isEmpty {
             let directory = try externalMedia.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
             guard directory.isDirectory == true, directory.isSymbolicLink != true else {
                 throw SignageError("パッケージの素材フォルダが無効です。")
@@ -190,11 +190,11 @@ actor Storage {
         defer { try? FileManager.default.removeItem(at: working) }
         try FileManager.default.createDirectory(at: working, withIntermediateDirectories: true)
         var verified: [(URL, Asset)] = []
-        for asset in document.assets where isZIP || !contains(asset) {
+        for asset in document.assets where isArchive || !contains(asset) {
             try Task.checkCancellation()
             let temp = working.appendingPathComponent(asset.filename)
             let hash: String
-            if isZIP {
+            if isArchive {
                 hash = try await ProjectArchive.readAsset(asset, from: url) {
                     try Self.copyAndHash($0, to: temp, expected: asset.bytes)
                 }
