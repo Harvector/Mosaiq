@@ -22,6 +22,12 @@
     <key>CFBundleDocumentTypes</key>
     <array>
         <dict>
+            <key>CFBundleTypeName</key><string>Mosaïq プロジェクト</string>
+            <key>CFBundleTypeRole</key><string>Editor</string>
+            <key>LSHandlerRank</key><string>Owner</string>
+            <key>LSItemContentTypes</key><array><string>net.harvector.mosaiq.project</string></array>
+        </dict>
+        <dict>
             <key>CFBundleTypeName</key><string>Mosaïq プロジェクト ZIP</string>
             <key>CFBundleTypeRole</key><string>Editor</string>
             <key>LSHandlerRank</key><string>Alternate</string>
@@ -36,6 +42,13 @@
     </array>
     <key>UTExportedTypeDeclarations</key>
     <array>
+        <dict>
+            <key>UTTypeIdentifier</key><string>net.harvector.mosaiq.project</string>
+            <key>UTTypeDescription</key><string>Mosaïq プロジェクト</string>
+            <key>UTTypeConformsTo</key><array><string>public.zip-archive</string><string>public.content</string></array>
+            <key>UTTypeTagSpecification</key>
+            <dict><key>public.filename-extension</key><array><string>mosaiq</string></array></dict>
+        </dict>
         <dict>
             <key>UTTypeIdentifier</key><string>jp.signage.project</string>
             <key>UTTypeDescription</key><string>Mosaïq プロジェクト</string>
