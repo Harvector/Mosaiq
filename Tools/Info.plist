@@ -45,6 +45,7 @@
         <dict>
             <key>UTTypeIdentifier</key><string>net.harvector.mosaiq.project</string>
             <key>UTTypeDescription</key><string>Mosaïq プロジェクト</string>
+            <key>UTTypeIcons</key><dict><key>UTTypeIconText</key><string>MOSAIQ</string></dict>
             <key>UTTypeConformsTo</key><array><string>public.zip-archive</string><string>public.content</string></array>
             <key>UTTypeTagSpecification</key>
             <dict><key>public.filename-extension</key><array><string>mosaiq</string></array></dict>

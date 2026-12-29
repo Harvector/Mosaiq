@@ -671,6 +671,8 @@ struct SignageTests {
         #expect(declaration["UTTypeDescription"] as? String == "Mosaïq プロジェクト")
         #expect((declaration["UTTypeConformsTo"] as? [String])?.contains("public.zip-archive") == true)
         #expect((declaration["UTTypeConformsTo"] as? [String])?.contains("public.content") == true)
+        let icons = try #require(declaration["UTTypeIcons"] as? [String: Any])
+        #expect(icons["UTTypeIconText"] as? String == "MOSAIQ")
         let tags = try #require(declaration["UTTypeTagSpecification"] as? [String: Any])
         #expect((tags["public.filename-extension"] as? [String])?.contains(ProjectArchive.projectExtension) == true)
 
