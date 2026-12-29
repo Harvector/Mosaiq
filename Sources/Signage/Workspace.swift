@@ -10,7 +10,7 @@ enum ProjectTransfer {
     var status: String {
         switch self {
         case .importing: "プロジェクトを読み込み中"
-        case .exporting: "ZIP に書き出し中"
+        case .exporting: "プロジェクトを書き出し中"
         }
     }
 }
@@ -315,7 +315,7 @@ final class Workspace: ObservableObject {
         panel.canChooseFiles = true
         panel.allowsMultipleSelection = true
         panel.treatsFilePackagesAsDirectories = false
-        panel.allowedContentTypes = [.zip, ProjectArchive.legacyType]
+        panel.allowedContentTypes = [ProjectArchive.projectType, .zip, ProjectArchive.legacyType]
         panel.prompt = "開く"
         panel.begin { [weak self] result in
             if result == .OK { self?.openProjects(panel.urls) }
@@ -329,7 +329,7 @@ final class Workspace: ObservableObject {
         }
         let supported = urls.filter(ProjectArchive.canOpen)
         guard !supported.isEmpty else {
-            alert = "Mosaïq の ZIP または .signageproj ファイルを選んでください。"
+            alert = "Mosaïq プロジェクト（.mosaiq）、ZIP、または従来の .signageproj ファイルを選んでください。"
             return
         }
         pendingProjectURLs.append(contentsOf: supported)
@@ -363,10 +363,10 @@ final class Workspace: ObservableObject {
     func exportProject() {
         guard let document, projectTransfer == nil else { return }
         let panel = NSSavePanel()
-        panel.allowedContentTypes = [.zip]
+        panel.allowedContentTypes = [ProjectArchive.projectType]
         panel.isExtensionHidden = false
         let name = document.draft.name.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
-        panel.nameFieldStringValue = (name.isEmpty ? "Mosaïq" : name) + ".zip"
+        panel.nameFieldStringValue = (name.isEmpty ? "Mosaïq" : name) + ".\(ProjectArchive.projectExtension)"
         panel.prompt = "書き出す"
         panel.begin { [weak self] result in
             guard let self, result == .OK, let url = panel.url, self.projectTransfer == nil else { return }

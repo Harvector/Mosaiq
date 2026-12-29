@@ -640,6 +640,49 @@ struct SignageTests {
     }
 
     @Test
+    func testProjectArchiveAcceptsSupportedExtensionsOnly() {
+        let cases: [(String, Bool)] = [
+            ("Project.mosaiq", true),
+            ("Project.MOSAIQ", true),
+            ("Project.zip", true),
+            ("Project.ZIP", true),
+            ("Project.signageproj", true),
+            ("Project.txt", false),
+            ("Project", false)
+        ]
+        for (name, expected) in cases {
+            #expect(ProjectArchive.canOpen(URL(fileURLWithPath: "/tmp/\(name)")) == expected)
+        }
+    }
+
+    @Test
+    func testMosaiqProjectTypeIsDeclaredForFinder() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let data = try Data(contentsOf: root.appendingPathComponent("Tools/Info.plist"))
+        let object = try PropertyListSerialization.propertyList(from: data, format: nil)
+        let plist = try #require(object as? [String: Any])
+        let exported = try #require(plist["UTExportedTypeDeclarations"] as? [[String: Any]])
+        let declaration = try #require(exported.first {
+            $0["UTTypeIdentifier"] as? String == ProjectArchive.projectTypeIdentifier
+        })
+        #expect(declaration["UTTypeDescription"] as? String == "Mosaïq プロジェクト")
+        #expect((declaration["UTTypeConformsTo"] as? [String])?.contains("public.zip-archive") == true)
+        #expect((declaration["UTTypeConformsTo"] as? [String])?.contains("public.content") == true)
+        let tags = try #require(declaration["UTTypeTagSpecification"] as? [String: Any])
+        #expect((tags["public.filename-extension"] as? [String])?.contains(ProjectArchive.projectExtension) == true)
+
+        let documentTypes = try #require(plist["CFBundleDocumentTypes"] as? [[String: Any]])
+        let documentType = try #require(documentTypes.first {
+            ($0["LSItemContentTypes"] as? [String])?.contains(ProjectArchive.projectTypeIdentifier) == true
+        })
+        #expect(documentType["CFBundleTypeRole"] as? String == "Editor")
+        #expect(documentType["LSHandlerRank"] as? String == "Owner")
+    }
+
+    @Test
     func testStorageRoundTripAndRejectsCorruptTransfers() async throws {
         let test = FileManager.default.temporaryDirectory.appendingPathComponent("SignageTests-\(UUID())")
         defer { try? FileManager.default.removeItem(at: test) }
@@ -688,8 +731,8 @@ struct SignageTests {
         #expect(imported.published == document.published)
     }
 
-    @Test
-    func testZIPRestoresLayerHierarchyAndAllMediaOnFreshInstallation() async throws {
+    @Test(arguments: ["zip", ProjectArchive.projectExtension])
+    func testSingleFileProjectArchiveRestoresLayerHierarchyAndAllMediaOnFreshInstallation(pathExtension: String) async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("SignageZIP-\(UUID())")
         defer { try? FileManager.default.removeItem(at: root) }
         let sender = Storage(root: root.appendingPathComponent("Sender"))
@@ -711,7 +754,7 @@ struct SignageTests {
         project.pages[0].layers.append(.image(frame, asset: image))
         project.pages[0].layers[0].children.append(.video(frame, asset: video))
         document.edit(project)
-        let archive = root.appendingPathComponent("会場の案内.zip")
+        let archive = root.appendingPathComponent("会場の案内.\(pathExtension)")
         try await sender.export(document, to: archive)
         try await sender.export(document, to: archive)
 
@@ -745,8 +788,8 @@ struct SignageTests {
         #expect(dropped == [first, second])
     }
 
-    @Test
-    func testZIPMissingOrInvalidMediaDoesNotImportPartialProjects() async throws {
+    @Test(arguments: ["zip", ProjectArchive.projectExtension])
+    func testSingleFileProjectArchiveMissingOrInvalidMediaDoesNotImportPartialProjects(pathExtension: String) async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("SignageBadZIP-\(UUID())")
         defer { try? FileManager.default.removeItem(at: root) }
         let sender = Storage(root: root.appendingPathComponent("Sender"))
@@ -767,11 +810,11 @@ struct SignageTests {
         try Storage.encode(document).write(to: working.appendingPathComponent("Project.json"))
         try FileManager.default.copyItem(at: source, to: media.appendingPathComponent(actual.filename))
 
-        let missing = root.appendingPathComponent("Missing.zip")
+        let missing = root.appendingPathComponent("Missing.\(pathExtension)")
         try await ProjectArchive.write(contents: working, to: missing)
         await #expect(throws: SignageError.self) { try await receiver.importProject(missing) }
 
-        let invalid = root.appendingPathComponent("Invalid.zip")
+        let invalid = root.appendingPathComponent("Invalid.\(pathExtension)")
         try Data(repeating: 0, count: Int(damaged.bytes)).write(to: media.appendingPathComponent(damaged.filename))
         try await ProjectArchive.write(contents: working, to: invalid)
         await #expect(throws: SignageError.self) { try await receiver.importProject(invalid) }
@@ -1071,16 +1114,17 @@ struct SignageTests {
         #expect(await workspace.prepareForTermination())
     }
 
-    @Test
-    func testZIPNameWithBracketsNeverOpensItsNeighbour() async throws {
+    @Test(arguments: ["zip", ProjectArchive.projectExtension])
+    func testSingleFileProjectArchiveNameWithBracketsNeverOpensItsNeighbour(pathExtension: String) async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("SignageNames-\(UUID())")
         defer { try? FileManager.default.removeItem(at: root) }
         let storage = Storage(root: root)
         _ = try await storage.open()
-        for name in ["案内1.zip", "案内[1].zip"] {
+        for name in ["案内1.\(pathExtension)", "案内[1].\(pathExtension)"] {
             try await storage.export(Document(project: Project(name: name)), to: root.appendingPathComponent(name))
         }
-        #expect(try await storage.importProject(root.appendingPathComponent("案内[1].zip")).draft.name == "案内[1].zip")
+        let bracketed = "案内[1].\(pathExtension)"
+        #expect(try await storage.importProject(root.appendingPathComponent(bracketed)).draft.name == bracketed)
     }
 
     @MainActor

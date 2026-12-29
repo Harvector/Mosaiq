@@ -31,7 +31,7 @@ struct SignageApp: App {
                 Button("プロジェクトを開く…") { workspace.importProject() }
                     .keyboardShortcut("o")
                     .disabled(workspace.network.connected || workspace.projectTransfer != nil)
-                Button("プロジェクトを ZIP で書き出す…") { workspace.exportProject() }
+                Button("プロジェクトを書き出す…") { workspace.exportProject() }
                     .disabled(workspace.document == nil || workspace.projectTransfer != nil)
             }
             CommandGroup(replacing: .undoRedo) {
@@ -281,7 +281,7 @@ struct EditorRoot: View {
             Button("新規プロジェクト", systemImage: "plus") { workspace.newProject() }
             Button("プロジェクトを開く…", systemImage: "folder") { workspace.importProject() }
                 .disabled(workspace.network.connected || workspace.projectTransfer != nil)
-            Button("ZIP で書き出す…", systemImage: "square.and.arrow.up") { workspace.exportProject() }
+            Button("プロジェクトを書き出す…", systemImage: "square.and.arrow.up") { workspace.exportProject() }
                 .disabled(workspace.document == nil || workspace.projectTransfer != nil)
             if let document = workspace.document {
                 Divider()
